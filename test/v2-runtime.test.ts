@@ -317,6 +317,20 @@ test("v2 structured Claude code takes priority over incidental message categorie
   expect(classifyProviderError({ message: nested })).toBe("unknown");
 });
 
+test("v2 recognizes the native Claude weekly limit without overriding structured status", async () => {
+  const { classifyProviderError } = await import("../src/detection/provider-error");
+  const weekly =
+    "You've hit your weekly limit · resets Dec 2, 3pm (Europe/Berlin) Resets at 2026-12-02T14:00:00.000Z.";
+  expect(classifyProviderError({ message: weekly })).toBe("quota_exceeded");
+  expect(classifyProviderError({ message: "You've hit your 5-hour limit · resets at 3pm" })).toBe(
+    "quota_exceeded"
+  );
+  expect(classifyProviderError({ message: weekly, status: 429 })).toBe("rate_limit");
+  expect(classifyProviderError({ message: weekly, status: 503 })).toBe("5xx");
+  expect(classifyProviderError({ message: "A weekly limit may apply" })).toBe("unknown");
+  expect(classifyProviderError({ message: "You've hit your weekly limiter" })).toBe("unknown");
+});
+
 async function failCurrent(h: Awaited<ReturnType<typeof harness>>, attempt = 2) {
   const event: any = {
     sessionID: h.child.id,

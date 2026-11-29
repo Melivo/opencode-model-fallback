@@ -70,6 +70,7 @@ export function classifyProviderError(error: ProviderError): ErrorCategory {
   if (statusCategory !== "unknown") return statusCategory;
   for (const message of messages) {
     if (/you've hit your \d+-hour limit\b/i.test(message)) return "quota_exceeded";
+    if (/^you've hit your weekly limit\b/i.test(message)) return "quota_exceeded";
     const category = classifyError(message);
     if (category !== "unknown") return category;
   }
