@@ -15,6 +15,9 @@ export const DEFAULT_PATTERNS = [
   "billing limit",
   "resource exhausted",
   "429",
+  "model unavailable",
+  "unavailable",
+  "not available",
 ];
 
 export const DEFAULT_LOG_PATH = join(homedir(), ".local/share/opencode/logs/model-fallback.log");
@@ -22,7 +25,7 @@ export const DEFAULT_LOG_PATH = join(homedir(), ".local/share/opencode/logs/mode
 export const DEFAULT_CONFIG: PluginConfig = {
   enabled: true,
   defaults: {
-    fallbackOn: ["rate_limit", "quota_exceeded", "5xx", "timeout", "overloaded"],
+    fallbackOn: ["rate_limit", "quota_exceeded", "5xx", "timeout", "overloaded", "unavailable"],
     cooldownMs: 300_000, // 5 minutes
     retryOriginalAfterMs: 900_000, // 15 minutes
     maxFallbackDepth: 3,

@@ -30,7 +30,9 @@ const agentConfig = z.object({
 
 const fallbackDefaults = z.object({
   fallbackOn: z
-    .array(z.enum(["rate_limit", "quota_exceeded", "5xx", "timeout", "overloaded"]))
+    .array(
+      z.enum(["rate_limit", "quota_exceeded", "5xx", "timeout", "overloaded", "unavailable"])
+    )
     .optional(),
   cooldownMs: z.number().min(10_000).optional(),
   retryOriginalAfterMs: z.number().min(10_000).optional(),

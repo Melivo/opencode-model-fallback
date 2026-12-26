@@ -19,6 +19,11 @@
   text such as Claude's hours- and weekly-limit messages. Generic
   `provider.internal`/`server_error` alone is not quota. Retry state and
   child-only switching stay in `v2.ts`.
+- `v2.ts` checks model availability in the `prompt` hook because the runner
+  selects and rejects an unavailable session model before
+  `experimental.model.resolve` runs. It switches to the first available chain
+  step before the request is built; `model.resolve` also handles unavailable
+  variants.
 
 ## Work Guidance
 

@@ -16,13 +16,13 @@ for release details and the
 
 This plugin helps a **subagent**—a helper the main agent starts in a separate
 child session to handle part of a task—continue with the next model in a
-fallback chain when its current model fails with a rate limit, quota error,
-timeout, provider overload, or 5xx server error. It only affects child
-subagents that you explicitly configure; your primary agent is never switched.
-Until you configure a chain, the plugin is a safe no-op and does not switch
-models. It can override HTTP JSON request bodies, but not WebSocket frames.
-Legacy status and toast features below belong to V1 and are not provided by the
-native v2 server.
+fallback chain when its current model is unavailable, fails with a rate limit,
+quota error, timeout, provider overload, or 5xx server error. It only affects
+child subagents that you explicitly configure; your primary agent is never
+switched. Until you configure a chain, the plugin is a safe no-op and does not
+switch models. It can override HTTP JSON request bodies, but not WebSocket
+frames. Legacy status and toast features below belong to V1 and are not
+provided by the native v2 server.
 
 ### 1. Install the plugin
 

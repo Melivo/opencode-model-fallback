@@ -195,6 +195,11 @@ test("v2 bounded provider normalization accepts known envelopes and preserves or
     },
     { error: { type: "provider.internal", message: "request timeout" }, switches: true },
     { error: { type: "provider.internal", message: "overloaded" }, switches: true },
+    {
+      error: { type: "provider.internal", message: "Model unavailable: mock/a" },
+      switches: true,
+    },
+    { error: { type: "provider.internal", message: "model not found", status: 404 }, switches: true },
     { error: { type: "provider.internal", message: "ordinary failure" }, switches: false },
     {
       error: {
@@ -399,6 +404,43 @@ test("v2 successful native step permits attempt counters to restart without rese
   });
   await failCurrent(h, 2);
   expect(h.child.model.id).toBe("c");
+});
+
+test("v2 prompt switches an unavailable start model before the runner selects it", async () => {
+  const settings = structuredClone(config);
+  settings.agents.worker.chain[0].model = "mock/missing#high";
+  const { hooks, child, changes } = await harness(true, settings);
+  child.model = { providerID: "mock", id: "missing", variant: "high" };
+  await hooks.prompt({ sessionID: child.id });
+  expect(changes).toEqual([
+    { sessionID: "ses_child", model: { providerID: "mock", id: "b", variant: "low" } },
+  ]);
+  expect(child.model).toEqual({ providerID: "mock", id: "b", variant: "low" });
+  await hooks.prompt({ sessionID: child.id });
+  expect(changes).toHaveLength(1);
+});
+
+test("v2 resolves an unavailable start model to the next available chain step", async () => {
+  const settings = structuredClone(config);
+  settings.agents.worker.chain[0].model = "mock/missing#high";
+  const { hooks, child, changes } = await harness(true, settings);
+  child.model = { providerID: "mock", id: "missing", variant: "high" };
+  const event: any = {
+    sessionID: child.id,
+    agent: "worker",
+    kind: "primary",
+    model: structuredClone(child.model),
+  };
+  await hooks["experimental.model.resolve"](event);
+  expect(event.model).toEqual({ providerID: "mock", id: "b", variant: "low" });
+  expect(child.model).toEqual({ providerID: "mock", id: "b", variant: "low" });
+  expect(changes).toEqual([
+    { sessionID: "ses_child", model: { providerID: "mock", id: "b", variant: "low" } },
+  ]);
+  event.model = { providerID: "mock", id: "a", variant: "high" };
+  await hooks["experimental.model.resolve"](event);
+  expect(event.model).toEqual({ providerID: "mock", id: "a", variant: "high" });
+  expect(changes).toHaveLength(1);
 });
 
 test("v2 omitted variant matches the runtime default variant", async () => {

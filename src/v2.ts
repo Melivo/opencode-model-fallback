@@ -94,6 +94,16 @@ export default {
       }
       return state;
     };
+    const available = (
+      models: readonly { providerID: string; id: string; variants: readonly { id: string }[] }[],
+      ref: { providerID: string; id: string; variant?: string }
+    ) =>
+      models.some(
+        (m) =>
+          m.providerID === ref.providerID &&
+          m.id === ref.id &&
+          (!ref.variant || m.variants.some((v) => v.id === ref.variant))
+      );
     const next = async (chain: V2Step[], state: { index: number; pass: number }) => {
       const { data: models } = await ctx.model.list();
       // Scan at most the rest of this pass and one wrap. If nothing is ready,
@@ -105,30 +115,49 @@ export default {
         const ref = Model.Ref.parse(step.model);
         if (
           (unavailableUntil.get(key(ref)) ?? 0) <= Date.now() &&
-          models.some(
-            (m) =>
-              m.providerID === ref.providerID &&
-              m.id === ref.id &&
-              (!ref.variant || m.variants.some((v) => v.id === ref.variant))
-          )
+          available(models, ref)
         ) {
           return { step, index, pass: state.pass + (cursor >= chain.length ? 1 : 0) };
         }
       }
     };
     registrations.push(
+      await ctx.session.hook("experimental.model.resolve", async (event) => {
+        const chain = config.agents[event.agent]?.chain;
+        if (!chain) return;
+        const session = await ctx.session.get({ sessionID: event.sessionID });
+        if (!session.parentID || session.agent !== event.agent || !(await isSubagent(event.agent)))
+          return;
+        const index = chain.findIndex((step) => matches(event.model, step.model));
+        if (index < 0) return;
+        const { data: models } = await ctx.model.list();
+        if (available(models, event.model)) return;
+        const state = stateFor(event.sessionID, index);
+        if (state.stopped || state.index !== index) return;
+        unavailableUntil.set(key(event.model), Date.now() + config.cooldownMs);
+        const target = await next(chain, state);
+        if (!target) {
+          state.stopped = true;
+          return;
+        }
+        const model = Model.Ref.parse(target.step.model);
+        event.model = model;
+        await ctx.session.switchModel({ sessionID: event.sessionID, model });
+        Object.assign(state, { index: target.index, pass: target.pass });
+      })
+    );
+    registrations.push(
       await ctx.session.hook("prompt", async (event) => {
         const session = await ctx.session.get({ sessionID: event.sessionID });
         const chain = session.agent ? config.agents[session.agent]?.chain : undefined;
-        if (
-          !session.parentID ||
-          !chain ||
-          !session.model ||
-          (unavailableUntil.get(key(session.model)) ?? 0) <= Date.now()
-        )
-          return;
+        if (!session.parentID || !chain || !session.model) return;
         const index = chain.findIndex((step) => matches(session.model!, step.model));
         if (index < 0 || !session.agent || !(await isSubagent(session.agent))) return;
+        const { data: models } = await ctx.model.list();
+        const cooled = (unavailableUntil.get(key(session.model)) ?? 0) > Date.now();
+        const isAvailable = available(models, session.model);
+        if (cooled === false && isAvailable) return;
+        if (!isAvailable) unavailableUntil.set(key(session.model), Date.now() + config.cooldownMs);
         const state = stateFor(event.sessionID, index);
         if (state.stopped || state.index !== index) return;
         const target = await next(chain, state);
@@ -152,7 +181,11 @@ export default {
           return;
         if (!session.model || exact(session.model) !== exact(event.model)) return;
         const category = classifyProviderError(event.error);
-        if (!["rate_limit", "quota_exceeded", "5xx", "timeout", "overloaded"].includes(category))
+        if (
+          !["rate_limit", "quota_exceeded", "5xx", "timeout", "overloaded", "unavailable"].includes(
+            category
+          )
+        )
           return;
         const index = chain.findIndex((step) => matches(event.model, step.model));
         if (index < 0) return;

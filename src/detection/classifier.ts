@@ -42,6 +42,20 @@ const SERVER_ERROR_PATTERNS = [
   "504",
 ];
 
+const UNAVAILABLE_PATTERNS = [
+  "model unavailable",
+  "model not available",
+  "model is unavailable",
+  "model is not available",
+  "model not found",
+  "model does not exist",
+  "no such model",
+  "unknown model",
+  "invalid model",
+  "unavailable",
+  "not available",
+];
+
 export function classifyError(message: string, statusCode?: number): ErrorCategory {
   const text = message.toLowerCase();
 
@@ -62,6 +76,9 @@ export function classifyError(message: string, statusCode?: number): ErrorCatego
     matchesAnyPattern(text, SERVER_ERROR_PATTERNS)
   ) {
     return "5xx";
+  }
+  if (statusCode === 404 || matchesAnyPattern(text, UNAVAILABLE_PATTERNS)) {
+    return "unavailable";
   }
   return "unknown";
 }

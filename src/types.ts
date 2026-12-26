@@ -6,6 +6,7 @@ export type ErrorCategory =
   | "5xx"
   | "timeout"
   | "overloaded"
+  | "unavailable"
   | "unknown";
 
 export type HealthState = "healthy" | "rate_limited" | "cooldown";

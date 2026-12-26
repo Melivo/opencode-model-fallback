@@ -10,7 +10,7 @@
 
 - Cover fallback, health, replay, notification, configuration, and v2 behavior through focused tests. V2 deployment tests use a neutral config by default and short generic agent fixtures only where explicit config/agent paths are under test. They do not read or modify personal Home profiles.
 
-- `v2-runtime.test.ts` exercises the original Claude SSE envelope through the native retry hook, bounded parsing negatives, and child/stale/cooldown/cycle/override boundaries. These are local unit fixtures, not real-provider E2E evidence.
+- `v2-runtime.test.ts` exercises the original Claude SSE envelope through the native retry hook, bounded parsing negatives, prompt and model.resolve fallback for unavailable start models, and child/stale/cooldown/cycle/override boundaries. These are local unit fixtures, not real-provider E2E evidence.
 
 ## Work Guidance
 

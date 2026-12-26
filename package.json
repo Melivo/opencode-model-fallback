@@ -39,7 +39,7 @@
     "deployment/model-fallback.v2.json"
   ],
   "peerDependencies": {
-    "@opencode/plugin": ">=2.0.25 <3",
+    "@opencode/plugin": ">=2.6.7 <3",
     "@opencode-ai/plugin": ">=1.2.0",
     "zod": ">=4.0.0"
   },
@@ -54,7 +54,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.5.0",
     "@opencode-ai/plugin": "1.19.0",
-    "@opencode/plugin": "2.0.25",
+    "@opencode/plugin": "2.6.7",
     "@semantic-release/commit-analyzer": "^13.0.1",
     "@semantic-release/exec": "^7.1.0",
     "@semantic-release/github": "^12.0.6",

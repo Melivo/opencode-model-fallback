@@ -69,6 +69,15 @@ describe("classifyError", () => {
     expect(classifyError("Overloaded", 529)).toBe("overloaded");
     expect(classifyError("some error", 529)).toBe("overloaded");
   });
+
+  it("classifies unavailable models", () => {
+    expect(classifyError("Error: Model unavailable: opencode-go/glm-5.3-flash")).toBe(
+      "unavailable"
+    );
+    expect(classifyError("Model not found")).toBe("unavailable");
+    expect(classifyError("some error", 404)).toBe("unavailable");
+    expect(classifyError("provider is not available")).toBe("unavailable");
+  });
 });
 
 describe("DEFAULT_PATTERNS gate coverage", () => {
